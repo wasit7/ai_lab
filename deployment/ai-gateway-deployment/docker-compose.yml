@@ -1,0 +1,55 @@
+services:
+  redis:
+    image: redis:alpine
+    container_name: redis_cache
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama_server
+    restart: unless-stopped
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_storage:/root/.ollama
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  litellm:
+    image: ghcr.io/berriai/litellm:main-latest
+    container_name: litellm_proxy
+    restart: unless-stopped
+    ports:
+      - "4000:4000"
+    env_file:
+      - .env
+    volumes:
+      - ./litellm_config.yaml:/app/config.yaml
+    command: --config /app/config.yaml
+    depends_on:
+      - ollama
+      - redis
+
+  jupyter:
+    build:
+      context: .
+      dockerfile: Dockerfile.jupyter
+    container_name: jupyter_dspy
+    restart: unless-stopped
+    ports:
+      - "8888:8888"
+    environment:
+      - JUPYTER_TOKEN=${LITELLM_MASTER_KEY} 
+      - LITELLM_API_KEY=${LITELLM_MASTER_KEY}
+    volumes:
+      - ./notebooks:/home/jovyan/work
+    depends_on:
+      - litellm
+
+volumes:
+  ollama_storage:

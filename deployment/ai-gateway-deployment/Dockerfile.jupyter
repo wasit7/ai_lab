@@ -1,0 +1,3 @@
+FROM jupyter/base-notebook:latest
+# Ensure stable openai client version alongside DSPy
+RUN pip install --no-cache-dir dspy-ai "openai>=1.0.0" requests

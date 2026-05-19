@@ -1,0 +1,25 @@
+model_list:
+  - model_name: gemma4
+    litellm_params:
+      model: ollama/gemma4
+      api_base: "http://ollama:11434"
+  - model_name: gpt-oss
+    litellm_params:
+      model: ollama/gpt-oss
+      api_base: "http://ollama:11434"
+  - model_name: gemini-pro
+    litellm_params:
+      model: gemini/gemini-1.5-pro
+      api_key: os.environ/GEMINI_API_KEY
+
+router_settings:
+  fallbacks:
+    - {"gemma4": ["gemini-pro"]}
+    - {"gpt-oss": ["gemini-pro"]}
+
+litellm_settings:
+  cache: true
+  cache_params:
+    type: redis
+    host: redis
+    port: 6379
